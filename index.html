@@ -124,6 +124,16 @@ h1, h2, h3 { margin: 0; letter-spacing: -.02em; }
 .avatar.sm { width: 52px; height: 52px; font-size: 18px; box-shadow: none; }
 .avatar.md { width: 84px; height: 84px; font-size: 28px; }
 
+.view-btn { margin-top: auto; min-height: 36px; padding: 0 14px; border-radius: 999px; font-size: 14px; font-weight: 600; color: #fff;
+  background: rgba(255,255,255,.16); border: 1px solid var(--stroke); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
+.view-btn:active { transform: scale(.95); background: rgba(255,255,255,.3); }
+.viewer { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px;
+  background: rgba(0,0,0,.78); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); animation: fade .2s; text-align: center; }
+.viewer-img { width: min(72vh, 88vw); height: min(72vh, 88vw); max-height: 72vh; border-radius: 28px; object-fit: contain; background: rgba(255,255,255,.06);
+  box-shadow: 0 30px 80px rgba(0,0,0,.6); animation: up .3s cubic-bezier(.2,.9,.3,1); }
+.avatar.viewer-img { border-radius: 50%; font-size: min(22vh, 26vw); }
+.viewer-name { font-size: 28px; font-weight: 800; letter-spacing: -.02em; }
+.viewer-close { position: absolute; top: calc(var(--safe-t) + 16px); right: 18px; }
 /* confirm */
 .picks3 { display: flex; justify-content: center; gap: 22px; flex-wrap: wrap; margin: 26px 0 34px; }
 .pick { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 210px; padding: 20px 14px; text-align: center; }
@@ -374,22 +384,46 @@ function pickView() {
   function draw() {
     const ids = new Set(db.nominees.map((n) => n.id));
     st.picks = st.picks.filter((id) => ids.has(id));
+    const toggle = (p, el) => {
+      const j = st.picks.indexOf(p.id);
+      if (j >= 0) st.picks.splice(j, 1);
+      else if (st.picks.length >= PICKS) { if (el) shake(el); toast(`Only ${PICKS} picks! Tap one again to remove it.`); return false; }
+      else st.picks.push(p.id);
+      draw(); return true;
+    };
     show(grid, sortedNominees().filter((p) => !q || p.name.toLowerCase().includes(q)).map((p) => {
       const i = st.picks.indexOf(p.id);
-      return h('button', { class: 'tile glass' + (i >= 0 ? ' selected' : ''), 'data-id': p.id, 'aria-pressed': String(i >= 0), onclick: (e) => {
-        const j = st.picks.indexOf(p.id);
-        if (j >= 0) st.picks.splice(j, 1);
-        else if (st.picks.length >= PICKS) { shake(e.currentTarget); return toast(`Only ${PICKS} picks! Tap one again to remove it.`); }
-        else st.picks.push(p.id);
-        draw();
-      } }, i >= 0 && h('span', { class: 'badge' }, String(i + 1)), avatar(p), h('span', { class: 'name' }, p.name));
+      const tile = h('div', { class: 'tile glass' + (i >= 0 ? ' selected' : ''), 'data-id': p.id, role: 'button', tabindex: '0', 'aria-pressed': String(i >= 0),
+        onclick: () => toggle(p, tile), onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(p, tile); } } },
+        i >= 0 && h('span', { class: 'badge' }, String(i + 1)), avatar(p), h('span', { class: 'name' }, p.name),
+        h('button', { class: 'view-btn', type: 'button', 'data-act': 'view', 'aria-label': `View ${p.name} bigger`,
+          onclick: (e) => { e.stopPropagation(); viewBig(p, toggle); } }, '🔍 View bigger'));
+      return tile;
     }));
     counter.textContent = `${st.picks.length} of ${PICKS}`;
     next.disabled = st.picks.length !== PICKS;
   }
   draw();
   return [navbar(h('button', { class: 'btn plain', onclick: () => go('home') }, '‹ Back'), `Pick your top ${PICKS}`, h('div', { class: 'row' }, counter, next),
-    'Whose fit is the most gangsta? ⛓️✨ Tap again to remove.'), search, grid];
+    'Whose fit is the most gangsta? ⛓️✨ Tap a photo to pick, tap again to remove. 🔍 View bigger to see the fit up close.'), search, grid];
+}
+
+/** Full-screen photo, with Pick / Remove and Close. */
+function viewBig(p, toggle) {
+  const picked = () => st.picks.includes(p.id);
+  const close = () => { bg.remove(); removeEventListener('keydown', onKey); };
+  const onKey = (e) => { if (e.key === 'Escape') close(); };
+  addEventListener('keydown', onKey);
+  const pickBtn = h('button', { class: 'btn ' + (picked() ? '' : 'primary'), id: 'viewer-pick', onclick: () => { if (toggle(p, null)) close(); } },
+    picked() ? '✕ Remove from my picks' : '✓ Pick this fit');
+  const big = p.photo ? h('img', { class: 'viewer-img', src: p.photo, alt: p.name }) : avatar(p, 'viewer-img');
+  const bg = h('div', { class: 'viewer', id: 'viewer', role: 'dialog', 'aria-label': p.name, onclick: (e) => { if (e.target === bg) close(); } },
+    h('button', { class: 'btn small viewer-close', id: 'viewer-close', onclick: close }, '✕ Close'),
+    big,
+    h('div', { class: 'viewer-name' }, p.name),
+    picked() && h('div', { class: 'tiny' }, `Your pick #${st.picks.indexOf(p.id) + 1}`),
+    h('div', { class: 'row', style: 'justify-content:center' }, pickBtn));
+  document.body.append(bg);
 }
 
 function confirmView() {

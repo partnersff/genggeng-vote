@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0b2b21">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Genggeng Vote">
+<title>AP Genggeng Vote</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+/* ===== Apple-inspired look: system font, Liquid Glass cards, iOS controls, Christmas tint ===== */
+:root {
+  --red: #ff453a; --green: #30d158; --gold: #ffd60a; --blue: #0a84ff;
+  --label: #fff; --label2: rgba(235,235,245,.62); --label3: rgba(235,235,245,.32);
+  --glass: rgba(255,255,255,.09); --glass-strong: rgba(255,255,255,.16); --stroke: rgba(255,255,255,.18);
+  --fill: rgba(120,120,128,.32); --sep: rgba(84,84,88,.55);
+  --radius: 26px; --safe-b: env(safe-area-inset-bottom, 0px); --safe-t: env(safe-area-inset-top, 0px);
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, "Segoe UI", Roboto, sans-serif;
+  color: var(--label); background: #06140f; -webkit-font-smoothing: antialiased;
+  overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+/* soft festive light behind the glass */
+body::before {
+  content: ""; position: fixed; inset: -20%; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(40% 35% at 18% 12%, rgba(255,69,58,.55), transparent 70%),
+    radial-gradient(38% 32% at 85% 20%, rgba(255,214,10,.28), transparent 70%),
+    radial-gradient(50% 45% at 75% 95%, rgba(48,209,88,.40), transparent 70%),
+    radial-gradient(60% 50% at 10% 90%, rgba(10,132,255,.22), transparent 70%),
+    linear-gradient(160deg, #0b2b21, #06140f 60%);
+  filter: saturate(120%);
+}
+input, button, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; background: none; padding: 0; }
+.app { min-height: 100%; padding: calc(var(--safe-t) + 20px) 22px calc(var(--safe-b) + 28px); max-width: 1100px; margin: 0 auto; }
+.glass {
+  background: var(--glass); border: 1px solid var(--stroke); border-radius: var(--radius);
+  -webkit-backdrop-filter: blur(40px) saturate(180%); backdrop-filter: blur(40px) saturate(180%);
+  box-shadow: 0 1px 0 rgba(255,255,255,.12) inset, 0 20px 50px rgba(0,0,0,.35);
+}
+.card { padding: 22px; margin-bottom: 18px; }
+.muted { color: var(--label2); }
+.tiny { font-size: 13px; color: var(--label3); }
+h1, h2, h3 { margin: 0; letter-spacing: -.02em; }
+.large-title { font-size: 34px; font-weight: 700; }
+.title2 { font-size: 22px; font-weight: 700; }
+.headline { font-size: 17px; font-weight: 600; }
+.row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.spread { justify-content: space-between; }
+.center { text-align: center; }
+.stack > * + * { margin-top: 12px; }
+.hidden { display: none !important; }
+
+/* buttons */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 50px; padding: 0 22px; border-radius: 999px; font-size: 17px; font-weight: 600;
+  background: var(--glass-strong); border: 1px solid var(--stroke);
+  -webkit-backdrop-filter: blur(30px); backdrop-filter: blur(30px);
+  transition: transform .15s ease, opacity .15s ease, background .2s;
+}
+.btn:active { transform: scale(.96); opacity: .85; }
+.btn[disabled] { opacity: .35; pointer-events: none; }
+.btn.primary { background: var(--red); border-color: transparent; box-shadow: 0 10px 30px rgba(255,69,58,.45); }
+.btn.gold { background: var(--gold); color: #1c1c1e; border-color: transparent; }
+.btn.green { background: var(--green); color: #04210f; border-color: transparent; }
+.btn.plain { background: transparent; border-color: transparent; color: var(--blue); padding: 0 8px; min-height: 44px; }
+.btn.danger { color: var(--red); }
+.btn.small { min-height: 38px; padding: 0 16px; font-size: 15px; }
+.btn.hero { min-height: 84px; padding: 0 56px; font-size: 30px; font-weight: 700; letter-spacing: -.01em; }
+.btn.block { width: 100%; }
+
+/* header / brand */
+.brand { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; }
+.logo { width: 112px; height: 112px; border-radius: 50%; box-shadow: 0 12px 40px rgba(0,0,0,.45), 0 0 0 4px rgba(255,255,255,.15); }
+.logo.sm { width: 44px; height: 44px; box-shadow: 0 4px 14px rgba(0,0,0,.4); }
+.eyebrow { font-size: 15px; font-weight: 600; color: var(--label2); letter-spacing: .02em; }
+.event { font-size: clamp(38px, 7vw, 64px); font-weight: 800; letter-spacing: -.035em; line-height: 1.02;
+  background: linear-gradient(180deg, #fff 30%, #ffe680); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+/* home */
+.home { min-height: calc(100vh - 60px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 34px; text-align: center; }
+.count { font-size: 88px; font-weight: 800; letter-spacing: -.04em; line-height: 1; font-variant-numeric: tabular-nums; }
+.corner { position: fixed; right: calc(16px + env(safe-area-inset-right, 0px)); bottom: calc(var(--safe-b) + 14px); width: 44px; height: 44px; border-radius: 50%;
+  display: grid; place-items: center; color: var(--label3); font-size: 20px; }
+
+/* nav bar for flows */
+.navbar { position: sticky; top: 0; z-index: 5; margin: calc(-1 * var(--safe-t) - 20px) -22px 18px; padding: calc(var(--safe-t) + 12px) 22px 14px;
+  -webkit-backdrop-filter: blur(30px) saturate(180%); backdrop-filter: blur(30px) saturate(180%); background: rgba(6,20,15,.55); border-bottom: 1px solid var(--sep); }
+.navbar .bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+.navbar .sub { margin-top: 6px; }
+.pill-count { min-width: 70px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; padding: 8px 14px; border-radius: 999px; background: var(--fill); }
+
+/* nominee grid */
+.search { width: 100%; height: 44px; border-radius: 12px; border: 0; padding: 0 14px 0 38px; font-size: 17px; background: var(--fill)
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2.5' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat 12px center;
+  outline: none; -webkit-user-select: text; user-select: text; margin-bottom: 18px; }
+.search::placeholder { color: var(--label3); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 16px; }
+.tile { position: relative; padding: 14px 12px 16px; border-radius: 24px; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center;
+  transition: transform .2s cubic-bezier(.2,.9,.3,1.3), background .2s, box-shadow .2s; }
+.tile:active { transform: scale(.96); }
+.tile .name { font-size: 17px; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
+.tile.selected { background: rgba(255,69,58,.22); border-color: rgba(255,69,58,.9); box-shadow: 0 0 0 3px rgba(255,69,58,.55), 0 16px 40px rgba(255,69,58,.25); transform: scale(1.02); }
+.tile .badge { position: absolute; top: 10px; right: 10px; width: 34px; height: 34px; border-radius: 50%; background: var(--red); color: #fff;
+  display: grid; place-items: center; font-weight: 800; font-size: 17px; box-shadow: 0 4px 12px rgba(0,0,0,.35); animation: pop .3s cubic-bezier(.2,.9,.3,1.5); }
+@keyframes pop { from { transform: scale(.2); } to { transform: scale(1); } }
+.shake { animation: shake .35s; }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+
+.avatar { width: 120px; height: 120px; border-radius: 50%; object-fit: cover; background: var(--fill); flex: none; box-shadow: 0 8px 24px rgba(0,0,0,.35); }
+.avatar.initials { display: grid; place-items: center; font-weight: 800; font-size: 40px; color: #fff;
+  background: linear-gradient(145deg, hsl(var(--hue) 70% 55%), hsl(calc(var(--hue) + 40) 70% 35%)); }
+.avatar.xl { width: 180px; height: 180px; font-size: 60px; }
+.avatar.sm { width: 52px; height: 52px; font-size: 18px; box-shadow: none; }
+.avatar.md { width: 84px; height: 84px; font-size: 28px; }
+
+/* confirm */
+.picks3 { display: flex; justify-content: center; gap: 22px; flex-wrap: wrap; margin: 26px 0 34px; }
+.pick { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 210px; padding: 20px 14px; text-align: center; }
+.pick .num { font-size: 15px; font-weight: 700; color: var(--gold); }
+.pick .name { font-size: 20px; font-weight: 700; }
+
+/* thanks */
+.thanks { min-height: calc(100vh - 60px); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 16px; }
+.check { width: 130px; height: 130px; border-radius: 50%; background: var(--green); display: grid; place-items: center; box-shadow: 0 20px 60px rgba(48,209,88,.5); animation: pop .45s cubic-bezier(.2,.9,.3,1.4); }
+.check svg { width: 70px; height: 70px; }
+.check path { stroke-dasharray: 60; stroke-dashoffset: 60; animation: draw .45s .2s ease forwards; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+
+/* admin */
+.seg { display: flex; padding: 3px; border-radius: 12px; background: var(--fill); gap: 2px; margin: 4px 0 20px; overflow-x: auto; }
+.seg button { flex: 1; min-height: 36px; padding: 0 12px; border-radius: 9px; font-size: 15px; font-weight: 600; color: var(--label); white-space: nowrap; }
+.seg button[aria-selected="true"] { background: #636366; box-shadow: 0 3px 8px rgba(0,0,0,.25); }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 18px; }
+.stat { padding: 16px; text-align: center; }
+.stat b { display: block; font-size: 32px; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.stat span { font-size: 13px; color: var(--label2); }
+.list .item { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--sep); }
+.list .item:last-child { border-bottom: 0; }
+.grow { flex: 1; min-width: 0; }
+.tag { font-size: 11px; font-weight: 700; padding: 3px 7px; border-radius: 6px; background: rgba(255,214,10,.2); color: var(--gold); margin-left: 6px; vertical-align: 2px; }
+.field { width: 100%; height: 50px; border-radius: 12px; border: 0; padding: 0 14px; font-size: 17px; background: var(--fill); outline: none; -webkit-user-select: text; user-select: text; }
+.toggle { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 6px 0; }
+.switch { position: relative; width: 51px; height: 31px; flex: none; }
+.switch input { opacity: 0; width: 100%; height: 100%; position: absolute; margin: 0; cursor: pointer; z-index: 1; }
+.switch span { position: absolute; inset: 0; border-radius: 999px; background: var(--fill); transition: background .25s; }
+.switch span::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 3px 8px rgba(0,0,0,.3); transition: transform .25s cubic-bezier(.3,.9,.3,1.2); }
+.switch input:checked + span { background: var(--green); }
+.switch input:checked + span::after { transform: translateX(20px); }
+.status { display: inline-block; font-size: 13px; font-weight: 700; padding: 4px 10px; border-radius: 999px; }
+.status.on { background: rgba(48,209,88,.2); color: var(--green); }
+.status.off { background: rgba(255,69,58,.2); color: var(--red); }
+
+.podium { display: grid; grid-template-columns: 1fr 1.15fr 1fr; gap: 14px; align-items: end; margin-top: 18px; transition: filter .5s; }
+.podium.blurred { filter: blur(22px) saturate(.6); pointer-events: none; }
+.spot { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.spot .name { font-weight: 700; font-size: 17px; }
+.step { width: 100%; border-radius: 18px 18px 8px 8px; display: grid; place-items: center; font-size: 34px; }
+.p1 .step { height: 150px; background: linear-gradient(180deg, #ffd60a, #c9a400); }
+.p2 .step { height: 110px; background: linear-gradient(180deg, #e5e5ea, #9a9aa0); }
+.p3 .step { height: 84px; background: linear-gradient(180deg, #ff9f0a, #b86a00); }
+.warn { margin-top: 16px; padding: 14px 16px; border-radius: 16px; background: rgba(255,214,10,.14); color: #ffe680; font-weight: 600; }
+.bar { height: 8px; border-radius: 99px; background: var(--fill); overflow: hidden; margin-top: 6px; }
+.bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--red), var(--gold)); border-radius: 99px; }
+.rank { width: 30px; text-align: center; font-weight: 800; color: var(--label2); font-variant-numeric: tabular-nums; }
+.n { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+/* PIN pad */
+.pin-wrap { max-width: 360px; margin: 6vh auto 0; text-align: center; }
+.dots { display: flex; justify-content: center; gap: 18px; margin: 22px 0 30px; }
+.dots i { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid #fff; }
+.dots i.on { background: #fff; }
+.keys { display: grid; grid-template-columns: repeat(3, 80px); gap: 18px 26px; justify-content: center; }
+.key { width: 80px; height: 80px; border-radius: 50%; font-size: 34px; font-weight: 400; background: rgba(255,255,255,.14);
+  -webkit-backdrop-filter: blur(30px); backdrop-filter: blur(30px); transition: background .1s; }
+.key:active { background: rgba(255,255,255,.4); }
+.key.txt { background: none; font-size: 17px; }
+
+/* toast */
+#toast { position: fixed; left: 50%; bottom: calc(var(--safe-b) + 28px); transform: translate(-50%, 30px); opacity: 0; pointer-events: none; z-index: 99;
+  padding: 14px 22px; border-radius: 999px; font-weight: 600; max-width: 88vw; text-align: center;
+  background: rgba(40,40,44,.82); -webkit-backdrop-filter: blur(30px); backdrop-filter: blur(30px); border: 1px solid var(--stroke);
+  transition: transform .3s cubic-bezier(.2,.9,.3,1.2), opacity .3s; }
+#toast.show { opacity: 1; transform: translate(-50%, 0); }
+#toast.ok { background: rgba(30,120,60,.9); }
+#toast.error { background: rgba(170,30,30,.92); }
+
+/* sheet (modal) */
+.sheet-bg { position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.45); display: flex; align-items: flex-end; justify-content: center; animation: fade .2s; }
+.sheet { width: min(560px, 100%); max-height: 92vh; overflow: auto; padding: 22px 22px calc(var(--safe-b) + 24px); border-radius: 28px 28px 0 0; background: rgba(28,28,30,.92);
+  -webkit-backdrop-filter: blur(40px); backdrop-filter: blur(40px); animation: up .3s cubic-bezier(.2,.9,.3,1); -webkit-user-select: text; user-select: text; }
+@media (min-width: 700px) { .sheet-bg { align-items: center; } .sheet { border-radius: 28px; } }
+@keyframes fade { from { opacity: 0; } }
+@keyframes up { from { transform: translateY(40px); opacity: 0; } }
+.qr-big svg { width: min(70vh, 88vw); height: auto; }
+
+@media (max-width: 600px) {
+  .grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .avatar { width: 96px; height: 96px; }
+  .btn.hero { min-height: 70px; padding: 0 40px; font-size: 24px; }
+  .stats { gap: 8px; } .stat b { font-size: 26px; }
+  .count { font-size: 68px; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<main id="app" class="app"></main>
+<noscript><p class="center">Please turn on JavaScript.</p></noscript>
+<script>
+// =====================================================================
+// Best in Genggeng Outfit: iPad-only, works offline.
+// Everything is saved on THIS iPad (no internet, no accounts).
+// =====================================================================
+(function () {
+'use strict';
+const EVENT_TITLE = 'Best in Genggeng Outfit';
+const PICKS = 3;
+const DEFAULT_PIN = '1234';
+const STORE_KEY = 'genggeng-ipad-v1';
+const IDLE_MS = 90000, THANKS_MS = 3500;
+const root = document.getElementById('app');
+
+// ---------- storage ----------
+function load() {
+  try { const d = JSON.parse(localStorage.getItem(STORE_KEY)); if (d && Array.isArray(d.nominees) && Array.isArray(d.votes)) return d; } catch (e) { /* ignore */ }
+  return { nominees: [], votes: [], votingOpen: false, pin: DEFAULT_PIN, created: Date.now() };
+}
+let db = load();
+function save() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(db)); return true; }
+  catch (e) { toast('The iPad storage is full. Remove some photos, then try again.', 'error'); return false; }
+}
+// Ask the browser to keep our data (helps Safari not clear it).
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+const uid = (p) => p + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+
+// ---------- helpers ----------
+function h(tag, attrs, ...children) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k === 'class') el.className = v;
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of children.flat(Infinity)) { if (c == null || c === false) continue; el.append(c instanceof Node ? c : document.createTextNode(String(c))); }
+  return el;
+}
+const show = (el, ...c) => el.replaceChildren(...c.flat(Infinity).filter(Boolean));
+let toastTimer;
+function toast(msg, kind = '') {
+  let t = document.getElementById('toast');
+  if (!t) { t = h('div', { id: 'toast', role: 'status', 'aria-live': 'polite' }); document.body.append(t); }
+  t.textContent = msg; t.className = 'show ' + kind;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.className = ''), 2800);
+}
+const initials = (n = '') => n.trim().split(/\s+/).slice(0, 2).map((w) => [...w][0] || '').join('').toUpperCase() || '🎄';
+function avatar(p, size = '') {
+  if (p && p.photo) return h('img', { class: 'avatar ' + size, src: p.photo, alt: '' });
+  const hue = [...((p && p.name) || '?')].reduce((a, c) => a + c.charCodeAt(0), 0) % 360;
+  return h('div', { class: 'avatar initials ' + size, style: `--hue:${hue}` }, initials(p && p.name));
+}
+const logo = (cls = '') => h('img', { class: 'logo ' + cls, src: 'ap-logo.png', alt: 'AP' });
+const byName = (a, b) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base' });
+const nomineeMap = () => new Map(db.nominees.map((n) => [n.id, n]));
+const sortedNominees = () => db.nominees.slice().sort(byName);
+function shake(el) { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
+function sheet(...content) {
+  const bg = h('div', { class: 'sheet-bg', onclick: (e) => { if (e.target === bg) bg.remove(); } }, h('div', { class: 'sheet glass' }, content));
+  document.body.append(bg);
+  return bg;
+}
+/** iOS-style confirm sheet. Resolves true/false. */
+function ask(title, msg, okLabel = 'OK', destructive = false) {
+  return new Promise((resolve) => {
+    const done = (v) => { bg.remove(); resolve(v); };
+    const bg = sheet(h('div', { class: 'center stack' },
+      h('div', { class: 'title2' }, title), msg && h('p', { class: 'muted' }, msg),
+      h('button', { class: 'btn block ' + (destructive ? 'primary' : 'gold'), id: 'ask-ok', onclick: () => done(true) }, okLabel),
+      h('button', { class: 'btn block', id: 'ask-cancel', onclick: () => done(false) }, 'Cancel')));
+  });
+}
+
+// ---------- photos ----------
+const MAX_SIDE = 500, MAX_BYTES = 60 * 1024;
+const dataUrlBytes = (u) => Math.ceil(((u.length - u.indexOf(',') - 1) * 3) / 4);
+async function loadBitmap(file) {
+  if ('createImageBitmap' in window) { try { return await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch (e) { /* fall through */ } }
+  return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error("Couldn't read that picture. Try another photo.")); i.src = URL.createObjectURL(file); });
+}
+async function compressImage(file) {
+  const img = await loadBitmap(file);
+  let scale = Math.min(1, MAX_SIDE / Math.max(img.width, img.height));
+  const c = document.createElement('canvas'), x = c.getContext('2d');
+  for (let a = 0; a < 6; a++) {
+    c.width = Math.max(1, Math.round(img.width * scale)); c.height = Math.max(1, Math.round(img.height * scale));
+    x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+    for (const q of [0.82, 0.72, 0.62, 0.52, 0.42]) { const u = c.toDataURL('image/jpeg', q); if (dataUrlBytes(u) <= MAX_BYTES) return u; }
+    scale *= 0.8;
+  }
+  throw new Error('That picture is too big. Try another photo.');
+}
+const FAKE = [
+  ['Tita Baby Bling', '💰', '#ff453a', '#7a0f1e'], ['MC Kuya Jun', '🎤', '#0f3d2e', '#1d6b51'], ['Ate Joy Flow', '🎧', '#ffd60a', '#e07b00'],
+  ['Big Tito Boy', '🕶️', '#0a84ff', '#1c3f7a'], ['Mama Lyn Swag', '🧢', '#30d158', '#0b4d29'], ['Lolo Ben Ice', '⛓️', '#636366', '#151515'],
+  ['Lil Bunso Mika', '👟', '#bf5af2', '#5c1f75'], ['Pinsan Rico G', '📻', '#ff9f0a', '#9a4a00'], ['Ninang Cora Kicks', '💿', '#ff375f', '#7d1238'],
+  ['DJ Ninong Ed', '🎅', '#64d2ff', '#0b5560'],
+];
+function fakeAvatar([name, emoji, c1, c2], size = 280) {
+  const c = document.createElement('canvas'); c.width = c.height = size; const x = c.getContext('2d');
+  const g = x.createLinearGradient(0, 0, size, size); g.addColorStop(0, c1); g.addColorStop(1, c2); x.fillStyle = g; x.fillRect(0, 0, size, size);
+  x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.font = `${size * 0.5}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; x.fillText(emoji, size / 2, size * 0.46);
+  return c.toDataURL('image/jpeg', 0.8);
+}
+
+// ---------- screens ----------
+const st = { screen: 'home', picks: [], tab: 'results', revealed: false, showRanking: false, after: null };
+let idleTimer, thanksTimer, picker = null;
+function go(screen) { st.screen = screen; render(); window.scrollTo(0, 0); bumpIdle(); }
+function bumpIdle() {
+  clearTimeout(idleTimer);
+  if (['pick', 'confirm'].includes(st.screen)) idleTimer = setTimeout(() => { toast('No one\'s here. Back to the start ⏪'); st.picks = []; go('home'); }, IDLE_MS);
+}
+['pointerdown', 'keydown'].forEach((ev) => addEventListener(ev, bumpIdle, { passive: true }));
+
+function render() {
+  picker = null;
+  const views = { home: homeView, pick: pickView, confirm: confirmView, thanks: thanksView, pin: pinView, admin: adminView };
+  show(root, views[st.screen]());
+}
+
+function brand(big) {
+  return h('header', { class: 'brand' }, logo(big ? '' : 'sm'),
+    h('div', { class: 'eyebrow' }, '🎄 AP Christmas Party 2026 🎄'),
+    h('h1', { class: 'event' }, EVENT_TITLE));
+}
+
+function homeView() {
+  const n = db.votes.length;
+  const ready = db.nominees.length >= PICKS;
+  return [
+    h('section', { class: 'home' }, brand(true),
+      h('div', {}, h('div', { class: 'count', id: 'vote-count' }, String(n)), h('div', { class: 'headline muted' }, n === 1 ? 'vote so far' : 'votes so far')),
+      !db.votingOpen ? h('div', { class: 'glass card', style: 'max-width:520px' }, h('div', { class: 'title2' }, '⏳ Voting is closed'), h('p', { class: 'muted' }, 'The organizer will open it soon. Stay fresh. 🕶️'))
+        : !ready ? h('div', { class: 'glass card', style: 'max-width:520px' }, h('div', { class: 'title2' }, '🙏 Nominees not ready yet'), h('p', { class: 'muted' }, `Organizer: add at least ${PICKS} nominees.`))
+          : h('button', { class: 'btn primary hero', id: 'start', onclick: () => { st.picks = []; go('pick'); } }, '🗳️ Vote now')),
+    h('button', { class: 'corner', id: 'admin-btn', 'aria-label': 'Organizer', onclick: () => { st.after = 'admin'; go('pin'); } }, '⚙︎'),
+  ];
+}
+
+function navbar(left, title, right, sub) {
+  return h('div', { class: 'navbar' }, h('div', { class: 'bar' }, left || h('span'), right || h('span')),
+    h('h1', { class: 'large-title', style: 'margin-top:4px' }, title), sub && h('p', { class: 'muted sub', style: 'margin:4px 0 0' }, sub));
+}
+
+function pickView() {
+  const counter = h('div', { class: 'pill-count', id: 'counter' });
+  const next = h('button', { class: 'btn gold small', id: 'next', onclick: () => go('confirm') }, 'Next');
+  const grid = h('div', { class: 'grid', id: 'pick-grid' });
+  let q = '';
+  const search = db.nominees.length > 8 ? h('input', { class: 'search', type: 'search', placeholder: 'Search', autocomplete: 'off', oninput: (e) => { q = e.target.value.trim().toLowerCase(); draw(); } }) : null;
+  function draw() {
+    const ids = new Set(db.nominees.map((n) => n.id));
+    st.picks = st.picks.filter((id) => ids.has(id));
+    show(grid, sortedNominees().filter((p) => !q || p.name.toLowerCase().includes(q)).map((p) => {
+      const i = st.picks.indexOf(p.id);
+      return h('button', { class: 'tile glass' + (i >= 0 ? ' selected' : ''), 'data-id': p.id, 'aria-pressed': String(i >= 0), onclick: (e) => {
+        const j = st.picks.indexOf(p.id);
+        if (j >= 0) st.picks.splice(j, 1);
+        else if (st.picks.length >= PICKS) { shake(e.currentTarget); return toast(`Only ${PICKS} picks! Tap one again to remove it.`); }
+        else st.picks.push(p.id);
+        draw();
+      } }, i >= 0 && h('span', { class: 'badge' }, String(i + 1)), avatar(p), h('span', { class: 'name' }, p.name));
+    }));
+    counter.textContent = `${st.picks.length} of ${PICKS}`;
+    next.disabled = st.picks.length !== PICKS;
+  }
+  draw();
+  return [navbar(h('button', { class: 'btn plain', onclick: () => go('home') }, '‹ Back'), `Pick your top ${PICKS}`, h('div', { class: 'row' }, counter, next),
+    'Whose fit is the most gangsta? ⛓️✨ Tap again to remove.'), search, grid];
+}
+
+function confirmView() {
+  const map = nomineeMap();
+  if (st.picks.length !== PICKS || st.picks.some((id) => !map.has(id))) { setTimeout(() => go('pick')); return []; }
+  const places = ['1st pick', '2nd pick', '3rd pick'];
+  return [
+    navbar(h('button', { class: 'btn plain', onclick: () => go('pick') }, '‹ Change'), 'Final answer? 🤔', null, 'Once you lock it in, you can\'t change it.'),
+    h('div', { class: 'picks3' }, st.picks.map((id, i) => { const p = map.get(id);
+      return h('div', { class: 'pick glass' }, avatar(p, 'xl'), h('div', { class: 'num' }, places[i]), h('div', { class: 'name' }, p.name)); })),
+    h('div', { class: 'center' }, h('button', { class: 'btn primary hero', id: 'confirm-vote', onclick: lockIn }, '🔒 Lock it in')),
+  ];
+}
+
+let locking = false;
+function lockIn() {
+  if (locking) return; locking = true;
+  if (!db.votingOpen) { locking = false; toast('Voting was closed.', 'error'); return go('home'); }
+  db.votes.push({ id: uid('v'), picks: st.picks.slice(), at: Date.now() });
+  if (!save()) { db.votes.pop(); locking = false; return; }
+  st.picks = [];
+  go('thanks');
+  thanksTimer = setTimeout(() => { locking = false; go('home'); }, THANKS_MS);
+}
+
+function thanksView() {
+  return h('section', { class: 'thanks', onclick: () => { clearTimeout(thanksTimer); locking = false; go('home'); } },
+    (() => { const c = h('div', { class: 'check' }); c.innerHTML = '<svg viewBox="0 0 52 52" fill="none"><path d="M14 27 l8 8 l16 -18" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>'; return c; })(),
+    h('h1', { class: 'large-title', style: 'margin-top:10px' }, 'Thanks, AP fam! ✌️'),
+    h('p', { class: 'title2 muted' }, 'Pass the iPad to the next homie 👉'),
+    h('p', { class: 'tiny' }, 'Tap anywhere to continue'));
+}
+
+// ---------- PIN ----------
+function pinView() {
+  let entry = '';
+  const dots = h('div', { class: 'dots' });
+  const draw = () => show(dots, [...Array(db.pin.length).keys()].map((i) => h('i', { class: i < entry.length ? 'on' : '' })));
+  const press = (d) => {
+    if (entry.length >= db.pin.length) return;
+    entry += d; draw();
+    if (entry.length >= db.pin.length) setTimeout(() => {
+      if (entry === db.pin) { st.screen = st.after || 'admin'; render(); }
+      else { shake(dots); toast('Wrong PIN 🙅', 'error'); entry = ''; draw(); }
+    }, 120);
+  };
+  draw();
+  const key = (d) => h('button', { class: 'key', 'data-key': d, onclick: () => press(d) }, d);
+  return h('div', { class: 'pin-wrap' }, logo('sm'), h('div', { class: 'title2', style: 'margin-top:14px' }, 'Organizer PIN'), dots,
+    h('div', { class: 'keys' }, ['1', '2', '3', '4', '5', '6', '7', '8', '9'].map(key),
+      h('button', { class: 'key txt', onclick: () => go('home') }, 'Cancel'), key('0'),
+      h('button', { class: 'key txt', onclick: () => { entry = entry.slice(0, -1); draw(); } }, 'Delete')));
+}
+
+// ---------- ADMIN ----------
+function computeResults() {
+  const map = nomineeMap();
+  const counts = new Map(db.nominees.map((n) => [n.id, 0]));
+  for (const v of db.votes) for (const id of v.picks) if (counts.has(id)) counts.set(id, counts.get(id) + 1);
+  const list = [...counts].map(([id, n]) => Object.assign({ n }, map.get(id))).sort((a, b) => b.n - a.n || byName(a, b));
+  list.forEach((p, i) => { p.rank = i && p.n === list[i - 1].n ? list[i - 1].rank : i + 1; });
+  const ties = []; const byRank = new Map();
+  list.filter((p) => p.n > 0 && p.rank <= 3).forEach((p) => { if (!byRank.has(p.rank)) byRank.set(p.rank, []); byRank.get(p.rank).push(p); });
+  byRank.forEach((g, rank) => { if (g.length > 1) ties.push({ rank, n: g[0].n, names: g.map((p) => p.name) }); });
+  return { list, ties };
+}
+const ordinal = (r) => ['', '1st', '2nd', '3rd'][r] || r + 'th';
+const medal = (r) => ['', '🥇', '🥈', '🥉'][r] || r + '.';
+function resultsText() {
+  const { list, ties } = computeResults(); const n = db.votes.length;
+  const lines = ['🎄 AP Christmas Party 2026 🎄', `🏆 ${EVENT_TITLE}: RESULTS`, ''];
+  list.filter((p) => p.n > 0).forEach((p) => lines.push(`${medal(p.rank)} ${p.name}: ${p.n} vote${p.n === 1 ? '' : 's'}`));
+  if (!list.some((p) => p.n > 0)) lines.push('(no votes yet)');
+  lines.push('', `🗳️ ${n} ballot${n === 1 ? '' : 's'} cast`);
+  ties.forEach((t) => lines.push(`⚠️ Tie for ${ordinal(t.rank)} place: ${t.names.join(', ')}`));
+  lines.push('', 'Merry Christmas, AP fam! 🎅🕶️');
+  return lines.join('\n');
+}
+async function copyText(text, ok = 'Copied! Paste it in the group chat 📋') {
+  try { await navigator.clipboard.writeText(text); toast(ok, 'ok'); }
+  catch (e) { const ta = h('textarea', { style: 'position:fixed;opacity:0' }); ta.value = text; document.body.append(ta); ta.select();
+    let done = false; try { done = document.execCommand('copy'); } catch (e2) { /* ignore */ } ta.remove(); done ? toast(ok, 'ok') : sheet(h('textarea', { class: 'field', style: 'height:300px;padding:12px' }, text)); }
+}
+
+function adminView() {
+  const tabs = [['results', 'Results'], ['nominees', 'Nominees'], ['votes', 'Votes'], ['settings', 'Settings']];
+  const views = { results: resultsTab, nominees: nomineesTab, votes: votesTab, settings: settingsTab };
+  return [
+    h('div', { class: 'row spread', style: 'margin-bottom:6px' },
+      h('div', { class: 'row', style: 'gap:12px' }, logo('sm'), h('div', {}, h('div', { class: 'headline' }, EVENT_TITLE), h('div', { class: 'tiny' }, 'Organizer'))),
+      h('button', { class: 'btn small gold', id: 'done-admin', onclick: () => go('home') }, 'Done')),
+    h('div', { class: 'stats', style: 'margin-top:14px' },
+      h('div', { class: 'stat glass' }, h('b', { id: 'nominee-count' }, String(db.nominees.length)), h('span', {}, 'nominees')),
+      h('div', { class: 'stat glass' }, h('b', { id: 'votes-so-far' }, String(db.votes.length)), h('span', {}, 'votes so far')),
+      h('div', { class: 'stat glass' }, h('b', { style: 'font-size:20px;margin:6px 0 8px' }, h('span', { class: 'status ' + (db.votingOpen ? 'on' : 'off') }, db.votingOpen ? 'OPEN' : 'CLOSED')), h('span', {}, 'voting'))),
+    h('div', { class: 'seg', role: 'tablist' }, tabs.map(([id, label]) => h('button', { role: 'tab', 'aria-selected': String(st.tab === id), onclick: () => { st.tab = id; render(); } }, label))),
+    views[st.tab](),
+  ];
+}
+
+function votingToggle() {
+  return h('div', { class: 'toggle' },
+    h('div', {}, h('div', { class: 'headline' }, '🗳️ Voting'), h('div', { class: 'tiny' }, 'Turn on to show the Vote now button.')),
+    h('label', { class: 'switch' }, h('input', { type: 'checkbox', id: 'sw-vote', checked: db.votingOpen, onchange: (e) => {
+      if (e.target.checked && db.nominees.length < PICKS) { e.target.checked = false; return toast(`Add at least ${PICKS} nominees first.`, 'error'); }
+      db.votingOpen = e.target.checked; save(); toast(db.votingOpen ? 'Voting is OPEN 🗳️' : 'Voting is CLOSED', 'ok'); render();
+    } }), h('span')));
+}
+
+function resultsTab() {
+  const { list, ties } = computeResults();
+  const top = list.filter((p) => p.n > 0).slice(0, 3);
+  const max = Math.max(1, ...list.map((p) => p.n));
+  const spot = (p, cls) => p ? h('div', { class: 'spot ' + cls }, avatar(p, cls === 'p1' ? '' : 'md'), h('div', { class: 'name' }, p.name),
+    h('div', { class: 'tiny' }, `${p.n} vote${p.n === 1 ? '' : 's'}`), h('div', { class: 'step' }, medal(p.rank)))
+    : h('div', { class: 'spot ' + cls }, h('div', { class: 'step' }, '—'));
+  return [
+    h('section', { class: 'glass card' }, votingToggle()),
+    h('section', { class: 'glass card' },
+      h('div', { class: 'row spread' }, h('div', { class: 'title2' }, '🏆 Podium'),
+        h('div', { class: 'row' },
+          st.revealed ? h('button', { class: 'btn small', onclick: () => { st.revealed = false; render(); } }, 'Hide')
+            : h('button', { class: 'btn small gold', id: 'reveal', onclick: () => { st.revealed = true; render(); } }, '🎉 Reveal winners'),
+          h('button', { class: 'btn small', id: 'copy', onclick: () => copyText(resultsText()) }, 'Copy results'))),
+      !db.votes.length && h('p', { class: 'muted' }, 'No votes yet.'),
+      h('div', { class: 'podium' + (st.revealed ? '' : ' blurred'), id: 'podium' }, spot(top[1], 'p2'), spot(top[0], 'p1'), spot(top[2], 'p3')),
+      ties.length > 0 && h('div', { class: 'warn' }, ties.map((t) => h('div', {}, `⚠️ Tie for ${ordinal(t.rank)} place (${t.n} votes each): ${st.revealed ? t.names.join(', ') : t.names.length + ' people'}`)),
+        h('div', { class: 'tiny', style: 'margin-top:4px' }, 'Settle it with a tie-breaker, like a dance-off 🕺'))),
+    h('section', { class: 'glass card' },
+      h('div', { class: 'row spread' }, h('div', { class: 'title2' }, '📊 Full ranking'),
+        h('button', { class: 'btn plain', onclick: () => { st.showRanking = !st.showRanking; render(); } }, st.showRanking ? 'Hide' : 'Show')),
+      !st.showRanking ? h('p', { class: 'muted' }, 'Hidden so nobody gets spoiled.')
+        : h('div', { class: 'list' }, list.map((p) => h('div', { class: 'item' }, h('div', { class: 'rank' }, p.n ? String(p.rank) : '–'), avatar(p, 'sm'),
+          h('div', { class: 'grow' }, h('div', { class: 'headline' }, p.name, p.isFake && h('span', { class: 'tag' }, 'TEST')), h('div', { class: 'bar' }, h('i', { style: `width:${(p.n / max) * 100}%` }))),
+          h('div', { class: 'n' }, String(p.n)))))),
+  ];
+}
+
+function nomineesTab() {
+  const counts = new Map(computeResults().list.map((p) => [p.id, p.n]));
+  return [
+    h('div', { style: 'margin-bottom:18px' }, h('button', { class: 'btn gold', id: 'add-open', onclick: () => nomineeSheet() }, '＋ Add nominee')),
+    h('section', { class: 'glass card' }, h('div', { class: 'title2' }, `🕶️ Nominees (${db.nominees.length})`),
+      db.nominees.length ? h('div', { class: 'list', id: 'nominee-list', style: 'margin-top:8px' }, sortedNominees().map((p) => h('div', { class: 'item', 'data-id': p.id },
+        avatar(p, 'sm'),
+        h('div', { class: 'grow' }, h('div', { class: 'headline' }, p.name, p.isFake && h('span', { class: 'tag' }, 'TEST')), h('div', { class: 'tiny' }, p.photo ? 'Has photo' : 'No photo yet')),
+        h('button', { class: 'btn small', 'data-act': 'edit', onclick: () => nomineeSheet(p) }, 'Edit'),
+        h('button', { class: 'btn small danger', 'data-act': 'remove', 'aria-label': 'Remove', onclick: async () => {
+          const n = counts.get(p.id) || 0;
+          if (!(await ask(`Remove ${p.name}?`, n ? `They have ${n} vote(s). Those picks will stop counting.` : '', 'Remove', true))) return;
+          db.nominees = db.nominees.filter((x) => x.id !== p.id); save(); toast(`Removed ${p.name}`, 'ok'); render();
+        } }, 'Remove'))))
+        : h('p', { class: 'muted' }, 'No nominees yet. Tap “Add nominee”. 👆')),
+  ];
+}
+
+/** Add or edit a nominee in a bottom sheet. */
+function nomineeSheet(existing) {
+  let photo = existing ? existing.photo : null;
+  const preview = h('div', { style: 'display:flex;justify-content:center' });
+  const name = h('input', { class: 'field', id: 'add-name', type: 'text', maxlength: 40, placeholder: 'Name', autocomplete: 'off', value: existing ? existing.name : '' });
+  const draw = () => show(preview, avatar({ name: name.value || '?', photo }, 'xl'));
+  name.addEventListener('input', draw);
+  const onFile = async (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return; try { photo = await compressImage(f); draw(); } catch (err) { toast(err.message, 'error'); } };
+  const cam = h('input', { type: 'file', accept: 'image/*', capture: 'environment', class: 'hidden', onchange: onFile });
+  const gal = h('input', { type: 'file', accept: 'image/*', class: 'hidden', id: 'add-photo-input', onchange: onFile });
+  draw();
+  const bg = sheet(h('form', { class: 'stack', id: 'add-form', onsubmit: (e) => {
+    e.preventDefault();
+    const n = name.value.replace(/\s+/g, ' ').trim();
+    if (!n) return toast('Enter a name', 'error');
+    if (existing) { Object.assign(existing, { name: n, photo }); }
+    else db.nominees.push({ id: uid('n'), name: n, photo, at: Date.now() });
+    if (!save()) { db = load(); return; }
+    toast(existing ? 'Saved ✅' : `${n} added! 🕶️`, 'ok');
+    bg.remove(); render();
+    if (!existing) nomineeSheet();   // ready for the next one
+  } },
+    h('div', { class: 'row spread' }, h('button', { type: 'button', class: 'btn plain', id: 'add-done', onclick: () => bg.remove() }, existing ? 'Cancel' : 'Done'),
+      h('div', { class: 'headline' }, existing ? 'Edit nominee' : 'New nominee'), h('button', { type: 'submit', class: 'btn plain', id: 'add-save', style: 'font-weight:700' }, existing ? 'Save' : 'Add')),
+    preview, name,
+    h('div', { class: 'row', style: 'justify-content:center' },
+      h('button', { type: 'button', class: 'btn small', onclick: () => cam.click() }, '📷 Take photo'),
+      h('button', { type: 'button', class: 'btn small', onclick: () => gal.click() }, '🖼️ Choose photo'),
+      photo && existing && h('button', { type: 'button', class: 'btn small danger', onclick: () => { photo = null; draw(); } }, 'Remove photo')),
+    cam, gal));
+  if (!existing) setTimeout(() => name.focus(), 80);
+}
+
+function votesTab() {
+  const map = nomineeMap();
+  const nameOf = (id) => (map.get(id) ? map.get(id).name : '(removed)');
+  const votes = db.votes.slice().sort((a, b) => b.at - a.at);
+  return h('section', { class: 'glass card' },
+    h('div', { class: 'row spread' }, h('div', { class: 'title2' }, `🗳️ Votes (${votes.length})`)),
+    h('p', { class: 'tiny' }, 'Delete a ballot if it was a mistake.'),
+    votes.length ? h('div', { class: 'list', id: 'vote-list' }, votes.map((v, i) => h('div', { class: 'item', 'data-id': v.id },
+      h('div', { class: 'rank' }, '#' + (votes.length - i)),
+      h('div', { class: 'grow' }, h('div', { class: 'headline' }, v.picks.map(nameOf).join(', ')),
+        h('div', { class: 'tiny' }, new Date(v.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + (v.test ? ' · test' : ''))),
+      h('button', { class: 'btn small danger', 'aria-label': 'Delete vote', onclick: async () => {
+        if (!(await ask('Delete this vote?', '', 'Delete', true))) return;
+        db.votes = db.votes.filter((x) => x.id !== v.id); save(); toast('Vote deleted', 'ok'); render();
+      } }, 'Delete'))))
+      : h('p', { class: 'muted' }, 'No votes yet.'));
+}
+
+function settingsTab() {
+  const fake = new Set(db.nominees.filter((n) => n.isFake).map((n) => n.id));
+  const testVotes = db.votes.filter((v) => v.test || v.picks.some((p) => fake.has(p)));
+  return [
+    h('section', { class: 'glass card' }, votingToggle()),
+    h('section', { class: 'glass card stack' }, h('div', { class: 'title2' }, '💾 Backup'),
+      h('p', { class: 'muted' }, 'Votes are saved on this iPad only. Save a backup file now and then (and before the awarding), so nothing is lost if the iPad has a problem.'),
+      h('div', { class: 'row' },
+        h('button', { class: 'btn small gold', id: 'backup', onclick: exportBackup }, 'Save backup file'),
+        h('button', { class: 'btn small', onclick: () => document.getElementById('restore-input').click() }, 'Restore from file'),
+        h('input', { type: 'file', accept: 'application/json,.json', class: 'hidden', id: 'restore-input', onchange: importBackup }))),
+    h('section', { class: 'glass card stack' }, h('div', { class: 'title2' }, '🔑 PIN'),
+      h('p', { class: 'muted' }, 'The organizer PIN for this iPad (now: ' + '•'.repeat(db.pin.length) + ').'),
+      h('button', { class: 'btn small', id: 'change-pin', onclick: changePin }, 'Change PIN')),
+    h('section', { class: 'glass card stack' }, h('div', { class: 'title2' }, '🧪 Practice'),
+      h('p', { class: 'muted' }, `Test nominees: ${fake.size} · test votes: ${testVotes.length}`),
+      h('div', { class: 'row' },
+        h('button', { class: 'btn small', id: 'seed-people', onclick: () => {
+          const have = new Set(db.nominees.map((n) => n.name));
+          const add = FAKE.filter((f) => !have.has(f[0]));
+          if (!add.length) return toast('Test nominees are already there.');
+          add.forEach((f, i) => db.nominees.push({ id: uid('test'), name: f[0], photo: fakeAvatar(f), isFake: true, at: Date.now() + i }));
+          if (save()) toast(`${add.length} test nominees added! 🕶️`, 'ok'); render();
+        } }, 'Add 10 test nominees'),
+        h('button', { class: 'btn small', id: 'seed-votes', onclick: () => {
+          if (db.nominees.length < PICKS) return toast(`Add at least ${PICKS} nominees first.`, 'error');
+          const ids = db.nominees.map((n) => n.id);
+          const w = (id) => 1 + ([...id].reduce((a, c) => a + c.charCodeAt(0), 0) % 5);
+          for (let i = 0; i < 15; i++) db.votes.push({ id: uid('v'), test: true, at: Date.now() + i, picks: ids.slice().sort((x, y) => w(y) * Math.random() - w(x) * Math.random()).slice(0, PICKS) });
+          if (save()) toast('15 random votes added! 🗳️', 'ok'); render();
+        } }, 'Add 15 random votes')),
+      h('button', { class: 'btn small danger', id: 'wipe-test', onclick: async () => {
+        if (!fake.size && !testVotes.length) return toast('No test data.');
+        if (!(await ask('Wipe test data?', `Deletes ${fake.size} test nominees and ${testVotes.length} test votes (including any vote that picked a test nominee).`, 'Wipe', true))) return;
+        const drop = new Set(testVotes.map((v) => v.id));
+        db.votes = db.votes.filter((v) => !drop.has(v.id)); db.nominees = db.nominees.filter((n) => !n.isFake); save(); toast('All clean! 🧹✨', 'ok'); render();
+      } }, 'Wipe test data')),
+    h('section', { class: 'glass card stack' }, h('div', { class: 'title2', style: 'color:var(--red)' }, '🧨 Reset all votes'),
+      h('p', { class: 'muted' }, 'Deletes every vote on this iPad. Nominees are kept. Save a backup first if unsure.'),
+      h('button', { class: 'btn small danger', id: 'reset-votes', onclick: async () => {
+        if (!db.votes.length) return toast('There are no votes to delete.');
+        if (!(await ask(`Delete all ${db.votes.length} votes?`, 'This can\'t be undone.', 'Delete all votes', true))) return;
+        db.votes = []; save(); toast('All votes reset 🧹', 'ok'); render();
+      } }, 'Reset all votes')),
+    h('p', { class: 'tiny center' }, 'Works offline · data stays on this iPad'),
+  ];
+}
+
+async function exportBackup() {
+  const json = JSON.stringify(Object.assign({ app: 'genggeng-ipad', savedAt: new Date().toISOString() }, db));
+  const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
+  const file = new File([json], `genggeng-backup-${stamp}.json`, { type: 'application/json' });
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Genggeng vote backup' }); return; }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  const a = h('a', { href: URL.createObjectURL(file), download: file.name }); document.body.append(a); a.click(); a.remove();
+  toast('Backup saved 💾', 'ok');
+}
+
+async function importBackup(e) {
+  const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    if (d.app !== 'genggeng-ipad' || !Array.isArray(d.nominees) || !Array.isArray(d.votes)) throw new Error('bad');
+    if (!(await ask('Restore this backup?', `${d.nominees.length} nominees and ${d.votes.length} votes. This replaces what's on the iPad now.`, 'Restore', true))) return;
+    db = { nominees: d.nominees, votes: d.votes, votingOpen: !!d.votingOpen, pin: String(d.pin || DEFAULT_PIN), created: d.created || Date.now() };
+    save(); toast('Backup restored ✅', 'ok'); render();
+  } catch (err) { toast('That isn\'t a Genggeng backup file.', 'error'); }
+}
+
+function changePin() {
+  const input = h('input', { class: 'field', id: 'new-pin', type: 'password', inputmode: 'numeric', maxlength: 8, placeholder: 'New PIN (4–8 digits)', style: 'text-align:center;letter-spacing:.3em' });
+  const bg = sheet(h('form', { class: 'stack center', onsubmit: (e) => {
+    e.preventDefault();
+    const v = input.value.trim();
+    if (!/^\d{4,8}$/.test(v)) return toast('Use 4 to 8 digits.', 'error');
+    db.pin = v; save(); bg.remove(); toast('PIN changed 🔑', 'ok'); render();
+  } }, h('div', { class: 'title2' }, 'Change PIN'), input,
+    h('button', { type: 'submit', class: 'btn gold block', id: 'save-pin' }, 'Save'), h('button', { type: 'button', class: 'btn block', onclick: () => bg.remove() }, 'Cancel')));
+  setTimeout(() => input.focus(), 80);
+}
+
+// keep screen awake where allowed
+let wakeLock = null;
+addEventListener('pointerdown', async () => { try { if ('wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => (wakeLock = null)); } } catch (e) { /* not allowed */ } });
+
+// offline support
+if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+
+render();
+})();
+</script>
+</body>
+</html>
